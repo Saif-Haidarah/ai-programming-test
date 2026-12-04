@@ -1,359 +1,231 @@
-const STORAGE_KEYS = {
-  apiUrl: "sbx_api_url",
-  accessKey: "sbx_access_key",
-  model: "sbx_model",
-  code: "sbx_code",
-  unitTests: "sbx_unit_tests",
-  propTests: "sbx_prop_tests",
-};
-
-const SAMPLE_DATA = {
-  code: `def shipping_fee(weight_kg: float, is_fragile: bool = False) -> float:
-    w = max(0.0, float(weight_kg))
-    fee = 10.0 + (2.0 * w)
-    if is_fragile:
-        fee += 5.0
-    elif w == 0.0:
-        # خطأ منطقي مقصود لاختبار الاكتشاف والإصلاح
-        fee -= 5.0
-    return fee
-`,
-  unitTests: `from target import shipping_fee
-
-def test_basic_cases():
-    assert shipping_fee(3.0, False) == 16.0
-    assert shipping_fee(2.0, True) == 19.0
-    assert shipping_fee(-5.0, False) == 10.0
-`,
-  propTests: `from hypothesis import given, strategies as st
-from target import shipping_fee
-
-@given(
-    st.floats(min_value=-100, max_value=500, allow_nan=False, allow_infinity=False),
-    st.booleans(),
-)
-def test_minimum_fee_invariant(weight_kg, is_fragile):
-    assert shipping_fee(weight_kg, is_fragile) >= 10.0
-`,
-};
-
 const els = {
-  connDot: document.getElementById("connDot"),
-  toggleSettingsBtn: document.getElementById("toggleSettingsBtn"),
-  settingsDrawer: document.getElementById("settingsDrawer"),
+  statusDot: document.getElementById("statusDot"),
+  expandBtn: document.getElementById("expandBtn"),
+  settingsToggleBtn: document.getElementById("settingsToggleBtn"),
+  settingsPanel: document.getElementById("settingsPanel"),
   apiUrlInput: document.getElementById("apiUrlInput"),
-  fetchConfigBtn: document.getElementById("fetchConfigBtn"),
   accessKeyInput: document.getElementById("accessKeyInput"),
   modelInput: document.getElementById("modelInput"),
-  testHealthBtn: document.getElementById("testHealthBtn"),
-  connStatusText: document.getElementById("connStatusText"),
+  pingBtn: document.getElementById("pingBtn"),
+  statusMsg: document.getElementById("statusMsg"),
 
-  tabBtns: document.querySelectorAll(".tab-btn"),
-  panels: document.querySelectorAll(".panel"),
+  mainContainer: document.getElementById("mainContainer"),
+  chatBox: document.getElementById("chatBox"),
+  artifactBadge: document.getElementById("artifactBadge"),
+  viewSandboxBtn: document.getElementById("viewSandboxBtn"),
+  viewCodeBtn: document.getElementById("viewCodeBtn"),
+  downloadPyBtn: document.getElementById("downloadPyBtn"),
+  reasoningBanner: document.getElementById("reasoningBanner"),
+  reasoningText: document.getElementById("reasoningText"),
+  sandboxSurface: document.getElementById("sandboxSurface"),
+  codeSurface: document.getElementById("codeSurface"),
 
-  codeEditor: document.getElementById("codeEditor"),
-  unitTestsEditor: document.getElementById("unitTestsEditor"),
-  propTestsEditor: document.getElementById("propTestsEditor"),
-  uploadCodeFile: document.getElementById("uploadCodeFile"),
-  loadSampleBtn: document.getElementById("loadSampleBtn"),
-  copyCodeBtn: document.getElementById("copyCodeBtn"),
-
-  verdictBadge: document.getElementById("verdictBadge"),
-  summaryOutput: document.getElementById("summaryOutput"),
-  counterexampleCard: document.getElementById("counterexampleCard"),
-  counterexampleOutput: document.getElementById("counterexampleOutput"),
-  tracebackOutput: document.getElementById("tracebackOutput"),
-  coverageCard: document.getElementById("coverageCard"),
-  coverageOutput: document.getElementById("coverageOutput"),
-  proposedCard: document.getElementById("proposedCard"),
-  proposedCodeOutput: document.getElementById("proposedCodeOutput"),
-  applyFixBtn: document.getElementById("applyFixBtn"),
-
-  runCheckBtn: document.getElementById("runCheckBtn"),
-  runFixBtn: document.getElementById("runFixBtn"),
-  runAutoLoopBtn: document.getElementById("runAutoLoopBtn"),
+  attachedCodeInput: document.getElementById("attachedCodeInput"),
+  attachedTestsInput: document.getElementById("attachedTestsInput"),
+  promptInput: document.getElementById("promptInput"),
+  sendBtn: document.getElementById("sendBtn"),
 };
 
-let lastDiagnostic = null;
+const state = {
+  viewMode: "sandbox", // "sandbox" | "code"
+  expanded: false,
+  lastCode: "",
+  lastSandboxLog: "سجل الفحص والاختبارات سيظهر هنا...",
+};
 
-function cleanBaseUrl(url) {
-  return (url || "").trim().replace(/\/+$/, "");
+function cleanUrl(u) {
+  return (u || "").trim().replace(/\/+$/, "");
 }
 
-function saveState() {
-  localStorage.setItem(STORAGE_KEYS.apiUrl, cleanBaseUrl(els.apiUrlInput.value));
-  localStorage.setItem(STORAGE_KEYS.accessKey, els.accessKeyInput.value.trim());
-  localStorage.setItem(STORAGE_KEYS.model, els.modelInput.value.trim() || "phi4-mini");
-  localStorage.setItem(STORAGE_KEYS.code, els.codeEditor.value);
-  localStorage.setItem(STORAGE_KEYS.unitTests, els.unitTestsEditor.value);
-  localStorage.setItem(STORAGE_KEYS.propTests, els.propTestsEditor.value);
+function savePrefs() {
+  localStorage.setItem("ui_api_url", cleanUrl(els.apiUrlInput.value));
+  localStorage.setItem("ui_access_key", els.accessKeyInput.value.trim());
+  localStorage.setItem("ui_model", els.modelInput.value.trim() || "phi4-mini");
 }
 
-function restoreState() {
-  els.apiUrlInput.value = localStorage.getItem(STORAGE_KEYS.apiUrl) || "";
-  els.accessKeyInput.value = localStorage.getItem(STORAGE_KEYS.accessKey) || "";
-  els.modelInput.value = localStorage.getItem(STORAGE_KEYS.model) || "phi4-mini";
-  els.codeEditor.value = localStorage.getItem(STORAGE_KEYS.code) || SAMPLE_DATA.code;
-  els.unitTestsEditor.value = localStorage.getItem(STORAGE_KEYS.unitTests) || SAMPLE_DATA.unitTests;
-  els.propTestsEditor.value = localStorage.getItem(STORAGE_KEYS.propTests) || SAMPLE_DATA.propTests;
+function loadPrefs() {
+  els.apiUrlInput.value = localStorage.getItem("ui_api_url") || "";
+  els.accessKeyInput.value = localStorage.getItem("ui_access_key") || "";
+  els.modelInput.value = localStorage.getItem("ui_model") || "phi4-mini";
 }
 
-function switchTab(targetId) {
-  els.tabBtns.forEach((btn) => {
-    const isTarget = btn.dataset.tab === targetId;
-    btn.classList.toggle("active", isTarget);
-    btn.setAttribute("aria-selected", String(isTarget));
-  });
-  els.panels.forEach((panel) => {
-    panel.classList.toggle("active-pane", panel.id === targetId);
-  });
+function addChatMessage(text, kind = "step") {
+  const div = document.createElement("div");
+  div.className = `msg msg-${kind}`;
+  div.textContent = text;
+  els.chatBox.appendChild(div);
+  els.chatBox.scrollTop = els.chatBox.scrollHeight;
 }
 
-function setBusy(busy) {
-  els.runCheckBtn.disabled = busy;
-  els.runFixBtn.disabled = busy;
-  els.runAutoLoopBtn.disabled = busy;
-}
-
-async function fetchTunnelFromConfig(silent = false) {
-  try {
-    const res = await fetch(`config.json?t=${Date.now()}`, { cache: "no-store" });
-    if (!res.ok) throw new Error("ملف config.json غير متاح");
-    const data = await res.json();
-    if (data.apiUrl) {
-      els.apiUrlInput.value = cleanBaseUrl(data.apiUrl);
-      saveState();
-      if (!silent) {
-        els.connStatusText.textContent = `تم جلب الرابط من config.json: ${els.apiUrlInput.value}`;
-      }
-      return true;
-    }
-  } catch (err) {
-    if (!silent) {
-      els.connStatusText.textContent = "تعذر جلب config.json تلقائياً. أدخل الرابط يدوياً.";
-    }
+function setViewMode(mode) {
+  state.viewMode = mode;
+  const isCode = mode === "code";
+  els.viewCodeBtn.classList.toggle("active", isCode);
+  els.viewSandboxBtn.classList.toggle("active", !isCode);
+  els.codeSurface.hidden = !isCode;
+  els.sandboxSurface.hidden = isCode;
+  if (isCode) {
+    els.codeSurface.value = state.lastCode;
+  } else {
+    els.sandboxSurface.textContent = state.lastSandboxLog;
   }
-  return false;
 }
 
-async function checkServerHealth() {
-  const baseUrl = cleanBaseUrl(els.apiUrlInput.value);
-  if (!baseUrl) {
-    els.connDot.className = "status-dot offline";
-    els.connStatusText.textContent = "يرجى إدخال رابط النفق (Tunnel URL).";
-    els.settingsDrawer.hidden = false;
+function toggleExpand() {
+  state.expanded = !state.expanded;
+  els.mainContainer.classList.toggle("expanded", state.expanded);
+  els.expandBtn.textContent = state.expanded ? "تصغير اللوحة" : "توسيع كامل";
+}
+
+async function pingServer() {
+  savePrefs();
+  const base = cleanUrl(els.apiUrlInput.value);
+  if (!base) {
+    els.statusDot.className = "dot err";
+    els.statusMsg.textContent = "أدخل رابط الخادم أولاً.";
     return false;
   }
   try {
-    const res = await fetch(`${baseUrl}/health`, {
+    const res = await fetch(`${base}/health`, {
       headers: { "X-Access-Key": els.accessKeyInput.value.trim() },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    els.connDot.className = "status-dot online";
-    els.connStatusText.textContent = `متصل بنجاح بالخادم (النموذج الافتراضي: ${data.model || "جاهز"})`;
+    els.statusDot.className = "dot ok";
+    els.statusMsg.textContent = `متصل بالخادم (${data.model || "phi4-mini"})`;
     return true;
   } catch (err) {
-    els.connDot.className = "status-dot offline";
-    els.connStatusText.textContent = `فشل الاتصال بالخادم: ${err.message}`;
-    els.settingsDrawer.hidden = false;
+    els.statusDot.className = "dot err";
+    els.statusMsg.textContent = `تعذر الاتصال (${err.message}). يمكنك استخدام الواجهة يدوياً أو إعادة تشغيل النفق.`;
     return false;
   }
 }
 
-function renderDiagnostic(diag) {
-  lastDiagnostic = diag;
-  els.verdictBadge.textContent = diag.passed ? "نجح الفحص بالكامل" : "يوجد فشل يتطلب إصلاح";
-  els.verdictBadge.className = `verdict-pill ${diag.passed ? "pass" : "fail"}`;
+async function handleSend() {
+  const prompt = els.promptInput.value.trim();
+  const code = els.attachedCodeInput.value;
+  const unitTests = els.attachedTestsInput.value;
+  if (!prompt && !code.trim()) return;
 
-  els.summaryOutput.textContent = diag.summary || (diag.passed ? "All tests passed." : "Failed.");
-  els.tracebackOutput.textContent = diag.traceback || "لا توجد أخطاء.";
-
-  if (diag.counterexample) {
-    els.counterexampleCard.hidden = false;
-    els.counterexampleOutput.textContent = diag.counterexample;
-  } else {
-    els.counterexampleCard.hidden = true;
-  }
-
-  if (diag.coverage) {
-    els.coverageCard.hidden = false;
-    els.coverageOutput.textContent = diag.coverage;
-  } else {
-    els.coverageCard.hidden = true;
-  }
-}
-
-async function runSandboxCheck() {
-  saveState();
-  const baseUrl = cleanBaseUrl(els.apiUrlInput.value);
-  if (!baseUrl) {
-    els.settingsDrawer.hidden = false;
-    els.connStatusText.textContent = "أدخل رابط الخادم ومفتاح الوصول أولاً.";
-    return null;
-  }
-
-  setBusy(true);
-  switchTab("resultPane");
-  els.verdictBadge.textContent = "جاري الفحص في Sandbox...";
-  els.verdictBadge.className = "verdict-pill";
-
-  try {
-    const res = await fetch(`${baseUrl}/sandbox/check`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Access-Key": els.accessKeyInput.value.trim(),
-      },
-      body: JSON.stringify({
-        code: els.codeEditor.value,
-        unit_tests: els.unitTestsEditor.value,
-        prop_tests: els.propTestsEditor.value,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || `خطأ ${res.status}`);
-    renderDiagnostic(data);
-    return data;
-  } catch (err) {
-    els.verdictBadge.textContent = "خطأ في الطلب";
-    els.verdictBadge.className = "verdict-pill fail";
-    els.summaryOutput.textContent = err.message;
-    return null;
-  } finally {
-    setBusy(false);
-  }
-}
-
-async function requestModelFix(diagToUse = null) {
-  saveState();
-  const baseUrl = cleanBaseUrl(els.apiUrlInput.value);
-  if (!baseUrl) {
-    els.settingsDrawer.hidden = false;
-    return null;
-  }
-
-  setBusy(true);
-  switchTab("resultPane");
-  els.verdictBadge.textContent = `جاري الإصلاح عبر ${els.modelInput.value.trim()}...`;
-  els.verdictBadge.className = "verdict-pill";
-
-  try {
-    const res = await fetch(`${baseUrl}/sandbox/fix`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Access-Key": els.accessKeyInput.value.trim(),
-      },
-      body: JSON.stringify({
-        code: els.codeEditor.value,
-        unit_tests: els.unitTestsEditor.value,
-        prop_tests: els.propTestsEditor.value,
-        diagnostic: diagToUse || lastDiagnostic,
-        model: els.modelInput.value.trim() || "phi4-mini",
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || `خطأ ${res.status}`);
-
-    if (data.fixed_code) {
-      els.proposedCard.hidden = false;
-      els.proposedCodeOutput.value = data.fixed_code;
-      els.verdictBadge.textContent = "تم توليد الإصلاح المقترح";
-    }
-    return data.fixed_code || null;
-  } catch (err) {
-    els.verdictBadge.textContent = "فشل الإصلاح";
-    els.verdictBadge.className = "verdict-pill fail";
-    els.summaryOutput.textContent = err.message;
-    return null;
-  } finally {
-    setBusy(false);
-  }
-}
-
-async function runCheckAndAutoFix() {
-  const diag1 = await runSandboxCheck();
-  if (!diag1 || diag1.passed) return;
-
-  const fixed = await requestModelFix(diag1);
-  if (fixed) {
-    els.codeEditor.value = fixed;
-    saveState();
-    await runSandboxCheck();
-  }
-}
-
-// الأحداث
-els.toggleSettingsBtn.addEventListener("click", () => {
-  const willOpen = els.settingsDrawer.hidden;
-  els.settingsDrawer.hidden = !willOpen;
-  els.toggleSettingsBtn.setAttribute("aria-expanded", String(willOpen));
-});
-
-els.fetchConfigBtn.addEventListener("click", async () => {
-  const ok = await fetchTunnelFromConfig(false);
-  if (ok) await checkServerHealth();
-});
-
-els.testHealthBtn.addEventListener("click", () => {
-  saveState();
-  checkServerHealth();
-});
-
-els.tabBtns.forEach((btn) => {
-  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-});
-
-els.uploadCodeFile.addEventListener("change", (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    els.codeEditor.value = String(reader.result || "");
-    saveState();
+  savePrefs();
+  const base = cleanUrl(els.apiUrlInput.value);
+  const headers = {
+    "Content-Type": "application/json",
+    "X-Access-Key": els.accessKeyInput.value.trim(),
   };
-  reader.readAsText(file, "utf-8");
-});
 
-els.loadSampleBtn.addEventListener("click", () => {
-  els.codeEditor.value = SAMPLE_DATA.code;
-  els.unitTestsEditor.value = SAMPLE_DATA.unitTests;
-  els.propTestsEditor.value = SAMPLE_DATA.propTests;
-  els.proposedCard.hidden = true;
-  saveState();
-});
+  els.sendBtn.disabled = true;
+  addChatMessage(prompt || "فحص وإصلاح الكود المرفق", "user");
+  els.artifactBadge.className = "pill";
+  els.artifactBadge.textContent = "جاري التنفيذ...";
 
-els.copyCodeBtn.addEventListener("click", async () => {
-  await navigator.clipboard.writeText(els.codeEditor.value);
-  els.copyCodeBtn.textContent = "تم النسخ";
-  setTimeout(() => (els.copyCodeBtn.textContent = "نسخ"), 1500);
-});
+  try {
+    if (!base) {
+      // عرض محلي فوري إذا لم يكن هناك رابط خادم متصل
+      state.lastCode = code || `# الطلب:\n# ${prompt}\n`;
+      state.lastSandboxLog =
+        "لم يتم ضبط رابط خادم نشط بعد.\nتم حفظ النص والكود في الـ Artifact؛ أضف رابط الخادم من الإعدادات لتشغيل الفحص والإصلاح التلقائي عبر phi4-mini.";
+      els.reasoningBanner.hidden = false;
+      els.reasoningText.textContent = "أدخل رابط الخادم في الإعدادات لتفعيل الفحص في Sandbox والإصلاح الآلي.";
+      setViewMode("sandbox");
+      return;
+    }
 
-els.applyFixBtn.addEventListener("click", async () => {
-  if (!els.proposedCodeOutput.value.trim()) return;
-  els.codeEditor.value = els.proposedCodeOutput.value;
-  saveState();
-  await runSandboxCheck();
-});
+    // خطوة 1: إذا كان هناك كود واختبارات مرفقة نفّذ فحص Sandbox أولاً
+    let diag = null;
+    if (code.trim() && unitTests.trim()) {
+      addChatMessage("1. تشغيل الفحص الأولي في Sandbox...", "step");
+      const chkRes = await fetch(`${base}/sandbox/check`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ code, unit_tests: unitTests, prop_tests: "" }),
+      });
+      diag = await chkRes.json();
+      if (!chkRes.ok) throw new Error(diag.error || "فشل الفحص");
+    }
 
-[els.apiUrlInput, els.accessKeyInput, els.modelInput, els.codeEditor, els.unitTestsEditor, els.propTestsEditor].forEach(
-  (el) => el.addEventListener("input", saveState)
-);
+    // خطوة 2: طلب البناء أو الإصلاح عبر النموذج
+    addChatMessage(`2. الاستدلال وتوليد الحل عبر ${els.modelInput.value.trim() || "phi4-mini"}...`, "step");
+    const targetPrompt = diag
+      ? `${prompt}\n\nنتيجة الفحص السابقة:\n${diag.traceback || diag.summary}`
+      : prompt;
 
-els.runCheckBtn.addEventListener("click", runSandboxCheck);
-els.runFixBtn.addEventListener("click", () => requestModelFix());
-els.runAutoLoopBtn.addEventListener("click", runCheckAndAutoFix);
+    const chatRes = await fetch(`${base}/api/smart-chat`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model: els.modelInput.value.trim() || "phi4-mini",
+        prompt:
+          `أنت مهندس بايثون. أعد كود بايثون الكامل فقط داخل كتلة \`\`\`python ... \`\`\` مع سطر موجز يبدأ بـ "السبب:" يشرح الاستدلال.\n\nالطلب:\n${targetPrompt}\n\n${code ? `الكود الحالي:\n\`\`\`python\n${code}\n\`\`\`` : ""}`,
+        options: { temperature: 0.2 },
+      }),
+    });
+    const chatData = await chatRes.json();
+    if (!chatRes.ok) throw new Error(chatData.error || "فشل التوليد");
 
-// التهيئة عند الفتح
-(async function init() {
-  restoreState();
-  if (!els.apiUrlInput.value) {
-    await fetchTunnelFromConfig(true);
+    const rawReply = chatData.response || "";
+    const codeMatch = rawReply.match(/```python\s*([\s\S]*?)```/i);
+    state.lastCode = codeMatch ? codeMatch[1].trim() : rawReply.trim();
+
+    const reasonMatch = rawReply.match(/السبب\s*[:：]\s*(.+)/);
+    if (reasonMatch) {
+      els.reasoningBanner.hidden = false;
+      els.reasoningText.textContent = reasonMatch[1].trim();
+    } else {
+      els.reasoningBanner.hidden = true;
+    }
+
+    // خطوة 3: إعادة الفحص في Sandbox إذا توفرت اختبارات
+    if (unitTests.trim()) {
+      addChatMessage("3. التحقق من الكود المولّد داخل Sandbox...", "step");
+      const recheckRes = await fetch(`${base}/sandbox/check`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ code: state.lastCode, unit_tests: unitTests, prop_tests: "" }),
+      });
+      const recheckData = await recheckRes.json();
+      state.lastSandboxLog = recheckData.traceback || recheckData.summary || "تم الفحص.";
+      els.artifactBadge.className = `pill ${recheckData.passed ? "ok" : "err"}`;
+      els.artifactBadge.textContent = recheckData.passed ? "ناجح في Sandbox" : "فشل في Sandbox";
+      addChatMessage(recheckData.passed ? "✅ نجحت الاختبارات في Sandbox." : "❌ ما زال هناك فشل، راجع خلفية الفحص.", "step");
+    } else {
+      state.lastSandboxLog = diag ? (diag.traceback || diag.summary) : rawReply;
+      els.artifactBadge.className = "pill ok";
+      els.artifactBadge.textContent = "الكود جاهز";
+    }
+
+    setViewMode("sandbox");
+  } catch (err) {
+    els.artifactBadge.className = "pill err";
+    els.artifactBadge.textContent = "خطأ";
+    state.lastSandboxLog = `تعذر إتمام الطلب: ${err.message}`;
+    addChatMessage(`⚠️ ${err.message}`, "step");
+    setViewMode("sandbox");
+  } finally {
+    els.sendBtn.disabled = false;
   }
-  if (els.apiUrlInput.value) {
-    await checkServerHealth();
-  } else {
-    els.settingsDrawer.hidden = false;
-  }
-})();
+}
+
+els.settingsToggleBtn.addEventListener("click", () => {
+  els.settingsPanel.hidden = !els.settingsPanel.hidden;
+});
+els.expandBtn.addEventListener("click", toggleExpand);
+els.pingBtn.addEventListener("click", pingServer);
+els.viewSandboxBtn.addEventListener("click", () => setViewMode("sandbox"));
+els.viewCodeBtn.addEventListener("click", () => setViewMode("code"));
+els.sendBtn.addEventListener("click", handleSend);
+
+els.downloadPyBtn.addEventListener("click", () => {
+  const blob = new Blob([state.lastCode || "# empty\n"], { type: "text/x-python;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "solution.py";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+[els.apiUrlInput, els.accessKeyInput, els.modelInput].forEach((el) => el.addEventListener("change", savePrefs));
+
+loadPrefs();
+setViewMode("sandbox");
