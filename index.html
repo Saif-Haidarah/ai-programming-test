@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>مختبر التشخيص والإصلاح الآلي — Sandbox</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="status-dot" id="connDot" title="حالة الاتصال"></span>
+      <h1>مختبر التشخيص والإصلاح (phi4-mini)</h1>
+    </div>
+    <button type="button" class="icon-btn" id="toggleSettingsBtn" aria-expanded="false">
+      الإعدادات والاتصال
+    </button>
+  </header>
+
+  <section class="settings-drawer" id="settingsDrawer" hidden>
+    <div class="settings-grid">
+      <div class="field-group">
+        <label for="apiUrlInput">رابط الخادم (Tunnel URL)</label>
+        <div class="inline-input">
+          <input type="url" id="apiUrlInput" dir="ltr" placeholder="[https://xxxx.trycloudflare.com](https://xxxx.trycloudflare.com)" />
+          <button type="button" class="secondary-btn" id="fetchConfigBtn">جلب تلقائي</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="accessKeyInput">مفتاح الوصول (SERVER_ACCESS_KEY)</label>
+        <input type="password" id="accessKeyInput" dir="ltr" placeholder="ألصق مفتاح الجلسة هنا" />
+      </div>
+
+      <div class="field-group">
+        <label for="modelInput">النموذج</label>
+        <input type="text" id="modelInput" dir="ltr" value="phi4-mini" />
+      </div>
+
+      <div class="field-group actions-end">
+        <button type="button" class="primary-btn" id="testHealthBtn">فحص الاتصال</button>
+      </div>
+    </div>
+    <p class="hint-text" id="connStatusText">الحالة: بانتظار التحقق من الاتصال...</p>
+  </section>
+
+  <!-- تبويبات مخصصة للشاشات الصغيرة لسهولة الوصول بالإبهام -->
+  <nav class="mobile-tabs" role="tablist" aria-label="أقسام المحرر">
+    <button type="button" class="tab-btn active" data-tab="codePane" role="tab" aria-selected="true">1. الكود</button>
+    <button type="button" class="tab-btn" data-tab="testsPane" role="tab" aria-selected="false">2. الاختبارات</button>
+    <button type="button" class="tab-btn" data-tab="resultPane" role="tab" aria-selected="false">3. التقرير والإصلاح</button>
+  </nav>
+
+  <main class="workspace">
+    <!-- عمود المحررات -->
+    <div class="editors-col">
+      <section class="panel active-pane" id="codePane">
+        <div class="panel-header">
+          <h2>الكود المستهدف (<code>target.py</code>)</h2>
+          <div class="panel-tools">
+            <label class="file-upload-btn">
+              رفع ملف .py
+              <input type="file" id="uploadCodeFile" accept=".py,.txt" hidden />
+            </label>
+            <button type="button" class="ghost-btn" id="loadSampleBtn">مثال تجريبي</button>
+            <button type="button" class="ghost-btn" id="copyCodeBtn">نسخ</button>
+          </div>
+        </div>
+        <textarea id="codeEditor" dir="ltr" spellcheck="false" placeholder="# اكتب أو ألصق كود بايثون هنا..."></textarea>
+      </section>
+
+      <section class="panel" id="testsPane">
+        <div class="panel-header">
+          <h2>اختبارات الوحدات (<code>pytest</code>)</h2>
+          <span class="badge">مطلوب</span>
+        </div>
+        <textarea id="unitTestsEditor" dir="ltr" spellcheck="false" placeholder="from target import ..."></textarea>
+
+        <details class="prop-accordion">
+          <summary>اختبارات الخصائص (Hypothesis) — اختياري</summary>
+          <textarea id="propTestsEditor" dir="ltr" spellcheck="false" placeholder="from hypothesis import given, strategies as st"></textarea>
+        </details>
+      </section>
+    </div>
+
+    <!-- عمود النتائج والمخرجات -->
+    <section class="panel result-col" id="resultPane">
+      <div class="panel-header">
+        <h2>نتائج التشخيص والمقترح</h2>
+        <span class="verdict-pill" id="verdictBadge">جاهز للفحص</span>
+      </div>
+
+      <div class="result-cards">
+        <div class="card">
+          <h3>ملخص الفحص</h3>
+          <pre id="summaryOutput" dir="ltr">لم يتم تشغيل الفحص بعد.</pre>
+        </div>
+
+        <div class="card" id="counterexampleCard" hidden>
+          <h3>أصغر مثال مضاد (Counterexample)</h3>
+          <pre id="counterexampleOutput" dir="ltr"></pre>
+        </div>
+
+        <div class="card">
+          <h3>سجل الأخطاء والتتبع (Traceback)</h3>
+          <pre id="tracebackOutput" dir="ltr">—</pre>
+        </div>
+
+        <div class="card" id="coverageCard" hidden>
+          <h3>تقرير التغطية (Coverage)</h3>
+          <pre id="coverageOutput" dir="ltr"></pre>
+        </div>
+
+        <div class="card proposed-card" id="proposedCard" hidden>
+          <div class="card-head-row">
+            <h3>الكود المقترح من النموذج</h3>
+            <button type="button" class="success-btn" id="applyFixBtn">اعتماد في المحرر وإعادة الفحص</button>
+          </div>
+          <textarea id="proposedCodeOutput" dir="ltr" spellcheck="false" readonly></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- شريط إجراءات سفلي مريح لليد -->
+  <footer class="action-bar">
+    <button type="button" class="action-btn btn-check" id="runCheckBtn">
+      <span>1. فحص في Sandbox</span>
+    </button>
+    <button type="button" class="action-btn btn-fix" id="runFixBtn">
+      <span>2. إصلاح عبر phi4-mini</span>
+    </button>
+    <button type="button" class="action-btn btn-auto" id="runAutoLoopBtn">
+      <span>فحص + إصلاح تلقائي</span>
+    </button>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
