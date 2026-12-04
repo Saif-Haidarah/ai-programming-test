@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "project_name": "Adaptive Hybrid AI Workspace",
+  "current_stage": "stage_0_foundation",
+  "stage_status": "in_progress",
+  "updated_at": "2026-12-05T00:00:00Z",
+  "runtime_constraints": {
+    "primary_runtime": "google_colab",
+    "mobile_first_ui": true,
+    "persistent_storage": "google_drive",
+    "local_storage": "colab_ephemeral",
+    "no_secrets_in_frontend": true
+  },
+  "hardware_measured": {
+    "ram_total_gb": null,
+    "ram_available_gb": null,
+    "gpu_available": false,
+    "vram_total_gb": null,
+    "disk_free_gb": null,
+    "measured_at": null
+  },
+  "verification_states": {
+    "generated": [],
+    "executed": [],
+    "verified": [],
+    "measured": []
+  },
+  "active_artifacts": [],
+  "budget_and_limits": {
+    "cloud_calls_used": 0,
+    "cloud_calls_limit": null,
+    "max_repair_rounds": 3,
+    "safety_memory_margin_ratio": 0.20
+  },
+  "last_decision": {
+    "summary": "Agreed on mandatory engineering rationales inside functions and equations before starting Stage 0/1 implementation.",
+    "next_step": "Define unified RequestEnvelope and ExecutionResult contracts, then move to Stage 1 hardware telemetry and atomic persistence."
+  }
+}
