@@ -3,96 +3,125 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>مختبر الشات والـ Artifact — Sandbox</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>مختبر البناء والفحص — Artifact & Sandbox</title>
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="dot" id="statusDot"></span>
-      <h1>مساحة البناء والفحص (phi4-mini)</h1>
+      <span class="dot" id="statusDot" aria-hidden="true"></span>
+      <div class="brand-titles">
+        <h1>مساحة البناء والفحص</h1>
+        <span class="sub-model" id="modelBadge">phi4-mini</span>
+      </div>
     </div>
+
     <div class="top-actions">
-      <button type="button" class="btn-ghost" id="expandBtn">توسيع كامل</button>
-      <button type="button" class="btn-ghost" id="settingsToggleBtn">الإعدادات</button>
+      <button type="button" class="btn btn-ghost" id="expandBtn">توسيع كامل</button>
+      <button type="button" class="btn btn-ghost" id="settingsToggleBtn" aria-expanded="false">الإعدادات</button>
     </div>
   </header>
 
   <section class="settings-panel" id="settingsPanel" hidden>
     <div class="settings-grid">
       <label class="field">
-        <span>رابط الخادم (اختياري)</span>
-        <input type="url" id="apiUrlInput" dir="ltr" placeholder="https://....trycloudflare.com" />
+        <span>رابط الخادم (Tunnel / API)</span>
+        <input type="url" id="apiUrlInput" dir="ltr" placeholder="https://example.trycloudflare.com" />
       </label>
+
       <label class="field">
-        <span>مفتاح الوصول (اختياري)</span>
-        <input type="password" id="accessKeyInput" dir="ltr" placeholder="X-Access-Key" />
+        <span>مفتاح الوصول (X-Access-Key)</span>
+        <input type="password" id="accessKeyInput" dir="ltr" placeholder="أدخل مفتاح الجلسة إن وجد" />
       </label>
+
       <label class="field">
-        <span>النموذج</span>
+        <span>اسم النموذج</span>
         <input type="text" id="modelInput" dir="ltr" value="phi4-mini" />
       </label>
-      <div class="field-btn">
-        <button type="button" class="btn-primary" id="pingBtn">فحص الاتصال</button>
+
+      <div class="field-actions">
+        <button type="button" class="btn btn-primary" id="pingBtn">فحص الاتصال</button>
+        <button type="button" class="btn btn-ghost" id="resetDemoBtn">تحميل مثال</button>
       </div>
     </div>
-    <p class="status-msg" id="statusMsg">وضع العمل: جاهز (محلي/خادم)</p>
+    <p class="status-msg" id="statusMsg">الحالة: جاهز للعمل — يمكنك الإرسال أو ضبط الاتصال من الإعدادات.</p>
   </section>
 
-  <main class="container" id="mainContainer">
-    <!-- سجل المحادثة والخطوات -->
-    <section class="chat-box" id="chatBox" aria-label="سجل المحادثة">
-      <div class="msg msg-system">
-        اكتب طلبك أو ألصق كوداً في خانة الإرفاق، ثم اضغط <strong>إرسال وبناء</strong> لفتح الـ Artifact ومشاهدة الفحص والاستدلال والكود.
+  <main class="app-shell" id="appShell">
+    <!-- العمود الأول: المحادثة + صندوق الإدخال والإرفاق -->
+    <section class="column chat-column" aria-label="المحادثة والإدخال">
+      <div class="section-head">
+        <h2>سجل المحادثة والخطوات</h2>
+        <button type="button" class="btn btn-sm btn-ghost" id="clearChatBtn">مسح السجل</button>
+      </div>
+
+      <div class="chat-feed" id="chatFeed">
+        <div class="bubble bubble-info">
+          اكتب ما تريد بناءه أو أرفق كوداً واختبارات، ثم اضغط <strong>إرسال وبناء</strong> لفتح الـ Artifact ومتابعة الفحص والاستدلال والكود.
+        </div>
+      </div>
+
+      <div class="composer">
+        <details class="attach-box" id="attachBox">
+          <summary>إرفاق كود موجود أو اختبارات (اختياري)</summary>
+          <div class="attach-fields">
+            <label class="field">
+              <span>الكود (target.py)</span>
+              <textarea id="attachedCodeInput" class="mono-input" dir="ltr" spellcheck="false" placeholder="# ألصق كود بايثون هنا لفحصه أو إصلاحه..."></textarea>
+            </label>
+            <label class="field">
+              <span>الاختبارات (test_target.py)</span>
+              <textarea id="attachedTestsInput" class="mono-input" dir="ltr" spellcheck="false" placeholder="from target import ..."></textarea>
+            </label>
+          </div>
+        </details>
+
+        <label class="field prompt-field">
+          <span>الطلب / البرومبت</span>
+          <textarea id="promptInput" rows="3" placeholder="مثال: ابنِ دالة تحسب خصم الشحن وتمنع القيم السالبة مع اختبارات..."></textarea>
+        </label>
+
+        <div class="composer-bar">
+          <button type="button" class="btn btn-primary btn-send" id="sendBtn">إرسال وبناء</button>
+          <button type="button" class="btn btn-secondary" id="quickCheckBtn">فحص المرفق فقط</button>
+        </div>
       </div>
     </section>
 
-    <!-- لوحة الـ Artifact / Sandbox -->
-    <section class="artifact-box" id="artifactBox" aria-label="لوحة Artifact و Sandbox">
-      <div class="artifact-header">
-        <div class="artifact-title-group">
+    <!-- العمود الثاني: Artifact / Sandbox -->
+    <section class="column artifact-column" id="artifactColumn" aria-label="لوحة Artifact و Sandbox">
+      <div class="section-head artifact-head">
+        <div class="artifact-title-wrap">
           <h2>Artifact / Sandbox</h2>
-          <span class="pill" id="artifactBadge">جاهز</span>
+          <span class="badge" id="artifactBadge">جاهز</span>
         </div>
-        <div class="artifact-switch">
-          <button type="button" class="switch-btn active" id="viewSandboxBtn">خلفية الفحص (Sandbox)</button>
-          <button type="button" class="switch-btn" id="viewCodeBtn">زر الكود</button>
-          <button type="button" class="btn-success" id="downloadPyBtn">تحميل .py</button>
+
+        <div class="mode-switch" role="group" aria-label="تبديل العرض">
+          <button type="button" class="btn btn-sm switch-btn active" id="viewSandboxBtn">خلفية الفحص (Sandbox)</button>
+          <button type="button" class="btn btn-sm switch-btn" id="viewCodeBtn">الكود</button>
+          <button type="button" class="btn btn-sm btn-success" id="downloadPyBtn">تحميل .py</button>
         </div>
       </div>
 
-      <div class="reasoning-banner" id="reasoningBanner" hidden>
-        <strong>الاستدلال والتعديل:</strong>
-        <span id="reasoningText"></span>
+      <div class="reasoning-box" id="reasoningBox" hidden>
+        <div class="reasoning-label">الاستدلال والتعديل:</div>
+        <p id="reasoningText"></p>
       </div>
 
-      <pre class="code-surface" id="sandboxSurface" dir="ltr">سجل الفحص والاختبارات سيظهر هنا...</pre>
-      <textarea class="code-editor" id="codeSurface" dir="ltr" spellcheck="false" hidden></textarea>
-    </section>
+      <div class="surface-wrap">
+        <pre class="sandbox-view" id="sandboxView" dir="ltr">لم يتم تشغيل أي فحص بعد.
+سيظهر هنا سجل الاختبارات، الأخطاء، أو مخرجات التنفيذ.</pre>
 
-    <!-- منطقة الإدخال والإرسال -->
-    <section class="composer-box">
-      <details class="attach-details">
-        <summary>إرفاق كود موجود أو اختبارات (اختياري)</summary>
-        <div class="attach-grid">
-          <label class="field">
-            <span>الكود (target.py)</span>
-            <textarea id="attachedCodeInput" dir="ltr" spellcheck="false" placeholder="# ألصق الكود هنا إن أردت فحصه أو تعديله..."></textarea>
-          </label>
-          <label class="field">
-            <span>الاختبارات (test_target.py)</span>
-            <textarea id="attachedTestsInput" dir="ltr" spellcheck="false" placeholder="from target import ..."></textarea>
-          </label>
-        </div>
-      </details>
+        <textarea class="code-view" id="codeView" dir="ltr" spellcheck="false" hidden placeholder="# سيظهر الكود النهائي هنا، ويمكنك تعديله أيضاً..."></textarea>
+      </div>
 
-      <div class="prompt-row">
-        <textarea id="promptInput" placeholder="اكتب ما تريد بناءه أو تعديله..."></textarea>
-        <button type="button" class="btn-primary send-btn" id="sendBtn">إرسال وبناء</button>
+      <div class="artifact-footer">
+        <button type="button" class="btn btn-sm btn-ghost" id="copyArtifactBtn">نسخ المحتوى الحالي</button>
+        <button type="button" class="btn btn-sm btn-secondary" id="useCodeAsInputBtn">نقل الكود إلى المرفقات</button>
       </div>
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
