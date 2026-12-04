@@ -3,137 +3,95 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>مختبر التشخيص والإصلاح الآلي — Sandbox</title>
+  <title>مختبر الشات والـ Artifact — Sandbox</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="status-dot" id="connDot" title="حالة الاتصال"></span>
-      <h1>مختبر التشخيص والإصلاح (phi4-mini)</h1>
+      <span class="dot" id="statusDot"></span>
+      <h1>مساحة البناء والفحص (phi4-mini)</h1>
     </div>
-    <button type="button" class="icon-btn" id="toggleSettingsBtn" aria-expanded="false">
-      الإعدادات والاتصال
-    </button>
+    <div class="top-actions">
+      <button type="button" class="btn-ghost" id="expandBtn">توسيع كامل</button>
+      <button type="button" class="btn-ghost" id="settingsToggleBtn">الإعدادات</button>
+    </div>
   </header>
 
-  <section class="settings-drawer" id="settingsDrawer" hidden>
+  <section class="settings-panel" id="settingsPanel" hidden>
     <div class="settings-grid">
-      <div class="field-group">
-        <label for="apiUrlInput">رابط الخادم (Tunnel URL)</label>
-        <div class="inline-input">
-          <input type="url" id="apiUrlInput" dir="ltr" placeholder="[https://xxxx.trycloudflare.com](https://xxxx.trycloudflare.com)" />
-          <button type="button" class="secondary-btn" id="fetchConfigBtn">جلب تلقائي</button>
-        </div>
-      </div>
-
-      <div class="field-group">
-        <label for="accessKeyInput">مفتاح الوصول (SERVER_ACCESS_KEY)</label>
-        <input type="password" id="accessKeyInput" dir="ltr" placeholder="ألصق مفتاح الجلسة هنا" />
-      </div>
-
-      <div class="field-group">
-        <label for="modelInput">النموذج</label>
+      <label class="field">
+        <span>رابط الخادم (اختياري)</span>
+        <input type="url" id="apiUrlInput" dir="ltr" placeholder="https://....trycloudflare.com" />
+      </label>
+      <label class="field">
+        <span>مفتاح الوصول (اختياري)</span>
+        <input type="password" id="accessKeyInput" dir="ltr" placeholder="X-Access-Key" />
+      </label>
+      <label class="field">
+        <span>النموذج</span>
         <input type="text" id="modelInput" dir="ltr" value="phi4-mini" />
-      </div>
-
-      <div class="field-group actions-end">
-        <button type="button" class="primary-btn" id="testHealthBtn">فحص الاتصال</button>
+      </label>
+      <div class="field-btn">
+        <button type="button" class="btn-primary" id="pingBtn">فحص الاتصال</button>
       </div>
     </div>
-    <p class="hint-text" id="connStatusText">الحالة: بانتظار التحقق من الاتصال...</p>
+    <p class="status-msg" id="statusMsg">وضع العمل: جاهز (محلي/خادم)</p>
   </section>
 
-  <!-- تبويبات مخصصة للشاشات الصغيرة لسهولة الوصول بالإبهام -->
-  <nav class="mobile-tabs" role="tablist" aria-label="أقسام المحرر">
-    <button type="button" class="tab-btn active" data-tab="codePane" role="tab" aria-selected="true">1. الكود</button>
-    <button type="button" class="tab-btn" data-tab="testsPane" role="tab" aria-selected="false">2. الاختبارات</button>
-    <button type="button" class="tab-btn" data-tab="resultPane" role="tab" aria-selected="false">3. التقرير والإصلاح</button>
-  </nav>
+  <main class="container" id="mainContainer">
+    <!-- سجل المحادثة والخطوات -->
+    <section class="chat-box" id="chatBox" aria-label="سجل المحادثة">
+      <div class="msg msg-system">
+        اكتب طلبك أو ألصق كوداً في خانة الإرفاق، ثم اضغط <strong>إرسال وبناء</strong> لفتح الـ Artifact ومشاهدة الفحص والاستدلال والكود.
+      </div>
+    </section>
 
-  <main class="workspace">
-    <!-- عمود المحررات -->
-    <div class="editors-col">
-      <section class="panel active-pane" id="codePane">
-        <div class="panel-header">
-          <h2>الكود المستهدف (<code>target.py</code>)</h2>
-          <div class="panel-tools">
-            <label class="file-upload-btn">
-              رفع ملف .py
-              <input type="file" id="uploadCodeFile" accept=".py,.txt" hidden />
-            </label>
-            <button type="button" class="ghost-btn" id="loadSampleBtn">مثال تجريبي</button>
-            <button type="button" class="ghost-btn" id="copyCodeBtn">نسخ</button>
-          </div>
+    <!-- لوحة الـ Artifact / Sandbox -->
+    <section class="artifact-box" id="artifactBox" aria-label="لوحة Artifact و Sandbox">
+      <div class="artifact-header">
+        <div class="artifact-title-group">
+          <h2>Artifact / Sandbox</h2>
+          <span class="pill" id="artifactBadge">جاهز</span>
         </div>
-        <textarea id="codeEditor" dir="ltr" spellcheck="false" placeholder="# اكتب أو ألصق كود بايثون هنا..."></textarea>
-      </section>
-
-      <section class="panel" id="testsPane">
-        <div class="panel-header">
-          <h2>اختبارات الوحدات (<code>pytest</code>)</h2>
-          <span class="badge">مطلوب</span>
+        <div class="artifact-switch">
+          <button type="button" class="switch-btn active" id="viewSandboxBtn">خلفية الفحص (Sandbox)</button>
+          <button type="button" class="switch-btn" id="viewCodeBtn">زر الكود</button>
+          <button type="button" class="btn-success" id="downloadPyBtn">تحميل .py</button>
         </div>
-        <textarea id="unitTestsEditor" dir="ltr" spellcheck="false" placeholder="from target import ..."></textarea>
-
-        <details class="prop-accordion">
-          <summary>اختبارات الخصائص (Hypothesis) — اختياري</summary>
-          <textarea id="propTestsEditor" dir="ltr" spellcheck="false" placeholder="from hypothesis import given, strategies as st"></textarea>
-        </details>
-      </section>
-    </div>
-
-    <!-- عمود النتائج والمخرجات -->
-    <section class="panel result-col" id="resultPane">
-      <div class="panel-header">
-        <h2>نتائج التشخيص والمقترح</h2>
-        <span class="verdict-pill" id="verdictBadge">جاهز للفحص</span>
       </div>
 
-      <div class="result-cards">
-        <div class="card">
-          <h3>ملخص الفحص</h3>
-          <pre id="summaryOutput" dir="ltr">لم يتم تشغيل الفحص بعد.</pre>
-        </div>
+      <div class="reasoning-banner" id="reasoningBanner" hidden>
+        <strong>الاستدلال والتعديل:</strong>
+        <span id="reasoningText"></span>
+      </div>
 
-        <div class="card" id="counterexampleCard" hidden>
-          <h3>أصغر مثال مضاد (Counterexample)</h3>
-          <pre id="counterexampleOutput" dir="ltr"></pre>
-        </div>
+      <pre class="code-surface" id="sandboxSurface" dir="ltr">سجل الفحص والاختبارات سيظهر هنا...</pre>
+      <textarea class="code-editor" id="codeSurface" dir="ltr" spellcheck="false" hidden></textarea>
+    </section>
 
-        <div class="card">
-          <h3>سجل الأخطاء والتتبع (Traceback)</h3>
-          <pre id="tracebackOutput" dir="ltr">—</pre>
+    <!-- منطقة الإدخال والإرسال -->
+    <section class="composer-box">
+      <details class="attach-details">
+        <summary>إرفاق كود موجود أو اختبارات (اختياري)</summary>
+        <div class="attach-grid">
+          <label class="field">
+            <span>الكود (target.py)</span>
+            <textarea id="attachedCodeInput" dir="ltr" spellcheck="false" placeholder="# ألصق الكود هنا إن أردت فحصه أو تعديله..."></textarea>
+          </label>
+          <label class="field">
+            <span>الاختبارات (test_target.py)</span>
+            <textarea id="attachedTestsInput" dir="ltr" spellcheck="false" placeholder="from target import ..."></textarea>
+          </label>
         </div>
+      </details>
 
-        <div class="card" id="coverageCard" hidden>
-          <h3>تقرير التغطية (Coverage)</h3>
-          <pre id="coverageOutput" dir="ltr"></pre>
-        </div>
-
-        <div class="card proposed-card" id="proposedCard" hidden>
-          <div class="card-head-row">
-            <h3>الكود المقترح من النموذج</h3>
-            <button type="button" class="success-btn" id="applyFixBtn">اعتماد في المحرر وإعادة الفحص</button>
-          </div>
-          <textarea id="proposedCodeOutput" dir="ltr" spellcheck="false" readonly></textarea>
-        </div>
+      <div class="prompt-row">
+        <textarea id="promptInput" placeholder="اكتب ما تريد بناءه أو تعديله..."></textarea>
+        <button type="button" class="btn-primary send-btn" id="sendBtn">إرسال وبناء</button>
       </div>
     </section>
   </main>
-
-  <!-- شريط إجراءات سفلي مريح لليد -->
-  <footer class="action-bar">
-    <button type="button" class="action-btn btn-check" id="runCheckBtn">
-      <span>1. فحص في Sandbox</span>
-    </button>
-    <button type="button" class="action-btn btn-fix" id="runFixBtn">
-      <span>2. إصلاح عبر phi4-mini</span>
-    </button>
-    <button type="button" class="action-btn btn-auto" id="runAutoLoopBtn">
-      <span>فحص + إصلاح تلقائي</span>
-    </button>
-  </footer>
 
   <script src="app.js"></script>
 </body>
