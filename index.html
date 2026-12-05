@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>Adaptive Hybrid AI — STEM & Diagrams</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- منطقة لمس خفيفة عند الحافة لفتح القائمة الجانبية بسحب الإبهام -->
+  <div id="edge-swipe-zone" aria-hidden="true"></div>
+  <div id="drawer-backdrop" class="backdrop" hidden></div>
+
+  <!-- القائمة الجانبية المنزلقة -->
+  <aside id="side-drawer" class="drawer" aria-label="القائمة الجانبية">
+    <div class="drawer-header">
+      <div>
+        <h2>Adaptive Hybrid AI</h2>
+        <p id="mode-status" class="muted">جاري فحص الإعدادات...</p>
+      </div>
+      <button id="close-drawer-btn" class="icon-btn" type="button" aria-label="إغلاق القائمة">✕</button>
+    </div>
+
+    <div class="drawer-section">
+      <h3>وضع الاتصال</h3>
+      <div class="pill-row">
+        <span id="server-pill" class="pill">الخادم: غير متصل</span>
+        <span id="cache-count-pill" class="pill">IndexedDB: 0</span>
+      </div>
+      <label class="field-label" for="cloud-api-key">مفتاح السحابة الاختياري (عند إيقاف الخادم)</label>
+      <input id="cloud-api-key" type="password" placeholder="AIza... (اختياري للاستخدام السحابي المباشر)" autocomplete="off" />
+    </div>
+
+    <div class="drawer-section">
+      <h3>التخزين والترحيل</h3>
+      <button id="export-json-btn" class="action-btn" type="button">تنزيل الجلسة كملف JSON</button>
+      <button id="sync-drive-btn" class="action-btn secondary" type="button">ترحيل ذري مضغوط إلى Drive</button>
+      <button id="clear-cache-btn" class="action-btn danger" type="button">مسح كاش IndexedDB</button>
+      <p id="sync-feedback" class="muted small"></p>
+    </div>
+
+    <div class="drawer-section">
+      <h3>الجلسات المحفوظة محلياً</h3>
+      <ul id="history-list" class="history-list"></ul>
+    </div>
+  </aside>
+
+  <!-- الشريط العلوي -->
+  <header class="topbar">
+    <button id="open-drawer-btn" class="icon-btn" type="button" aria-label="فتح القائمة">☰</button>
+    <div class="title-wrap">
+      <h1>مساحة العمل التفاعلية</h1>
+      <span id="active-provider-badge" class="badge">Cloud / Lazy</span>
+    </div>
+    <button id="quick-export-btn" class="icon-btn" type="button" title="تنزيل JSON">⬇</button>
+  </header>
+
+  <!-- منطقة المحتوى الرئيسية المريحة للقراءة -->
+  <main id="chat-scroll-area" class="main-wrap">
+    <section class="card welcome-card">
+      <h2>واجهة متكيفة خفيفة (PWA + IndexedDB)</h2>
+      <p>
+        اسحب من الحافة اليمنى بإبهامك لفتح القائمة، أو أرسل سؤالك في الفيزياء أو البرمجة أو الكيمياء.
+        يتم تحميل <strong>Mermaid</strong> و<strong>SVG Sandbox</strong> عند الحاجة فقط لتوفير الذاكرة.
+      </p>
+    </section>
+
+    <div id="messages-feed" class="feed" aria-live="polite"></div>
+
+    <!-- بطاقة العرض التفاعلي الذكي (Intelligent UI) -->
+    <section id="artifact-panel" class="card artifact-card" hidden>
+      <div class="artifact-head">
+        <span id="artifact-title" class="artifact-tag">مكوّن تفاعلي</span>
+        <div class="artifact-actions">
+          <button id="lazy-mermaid-btn" class="mini-btn" type="button">رسم Mermaid</button>
+          <button id="lazy-sandbox-btn" class="mini-btn" type="button">تشغيل SVG / Sandbox</button>
+        </div>
+      </div>
+      <div id="mermaid-stage" class="diagram-stage" hidden></div>
+      <iframe id="sandbox-stage" class="sandbox-frame" sandbox="allow-scripts" title="Interactive STEM Sandbox" hidden></iframe>
+    </section>
+  </main>
+
+  <!-- شريط الإدخال السفلي في متناول الإبهام -->
+  <footer class="composer-bar">
+    <form id="prompt-form" class="composer-form">
+      <textarea id="prompt-input" rows="1" placeholder="اكتب سؤالك أو اطلب مخطط Mermaid أو محاكاة SVG..." required></textarea>
+      <button id="send-btn" class="send-btn" type="submit" aria-label="إرسال">➤</button>
+    </form>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "server_enabled": false,
+  "server_url": "",
+  "cloud_fallback_model": "gemini-2.5-flash",
+  "lazy_artifacts": true,
+  "updated_at": "2026-12-05T00:00:00Z"
+}

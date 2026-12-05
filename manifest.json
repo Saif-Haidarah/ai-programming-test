@@ -1,0 +1,11 @@
+{
+  "name": "Adaptive Hybrid AI Workspace",
+  "short_name": "HybridAI",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": []
+}
